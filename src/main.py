@@ -12,6 +12,7 @@ from src.core.transform_controller import (
 from src.ui.canvas import PixelCanvas
 from src.ui.toolbar import Toolbar
 from src.ui.transform_panel import TransformPanel
+from src.ui.clipping_tool import ClippingTool
 
 
 WINDOW_WIDTH = 1260
@@ -287,6 +288,8 @@ def main():
         TransformPanel()
     )
 
+    clipping_tool = ClippingTool()
+
     current_tool = "point"
 
     selection_start = None
@@ -313,6 +316,32 @@ def main():
 
                 running = False
 
+                continue
+
+            # ==================================
+            # RECORTE GRAFICO
+            # ==================================
+
+            (
+                clipping_consumed,
+                clipping_message
+            ) = clipping_tool.handle_event(
+                event,
+                canvas,
+                scene
+            )
+
+            if clipping_message:
+
+                status_message = (
+                    clipping_message
+                )
+
+                print(
+                    status_message
+                )
+
+            if clipping_consumed:
                 continue
 
             # ==================================
@@ -713,6 +742,13 @@ def main():
         scene.draw(
             screen,
             canvas
+        )
+
+        clipping_tool.draw(
+            screen,
+            canvas,
+            scene,
+            small_font
         )
 
         if selecting:
