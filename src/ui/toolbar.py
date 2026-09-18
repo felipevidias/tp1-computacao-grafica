@@ -5,34 +5,46 @@ class Toolbar:
     def __init__(self):
 
         self.point_button = Button(
-            (810, 110, 160, 42),
+            (810, 105, 160, 38),
             "Ponto"
         )
 
         self.dda_button = Button(
-            (810, 160, 160, 42),
+            (810, 151, 160, 38),
             "Reta DDA"
         )
 
         self.bresenham_button = Button(
-            (810, 210, 160, 42),
+            (810, 197, 160, 38),
             "Reta Bresenham"
         )
 
         self.circle_button = Button(
-            (810, 260, 160, 42),
+            (810, 243, 160, 38),
             "Circunferencia"
         )
 
+        self.polygon_button = Button(
+            (810, 289, 160, 38),
+            "Poligono"
+        )
+
+        self.finish_polygon_button = Button(
+            (810, 335, 160, 38),
+            "Finalizar Pol."
+        )
+
+        self.select_button = Button(
+            (810, 381, 160, 38),
+            "Selecionar"
+        )
+
         self.clear_button = Button(
-            (810, 310, 160, 42),
+            (810, 427, 160, 38),
             "Limpar"
         )
 
-    def handle_click(
-        self,
-        position
-    ):
+    def handle_click(self, position):
 
         if self.point_button.contains(position):
             return "point"
@@ -45,6 +57,15 @@ class Toolbar:
 
         if self.circle_button.contains(position):
             return "circle"
+
+        if self.polygon_button.contains(position):
+            return "polygon"
+
+        if self.finish_polygon_button.contains(position):
+            return "finish_polygon"
+
+        if self.select_button.contains(position):
+            return "select"
 
         if self.clear_button.contains(position):
             return "clear"
@@ -66,7 +87,7 @@ class Toolbar:
 
         surface.blit(
             title,
-            (810, 70)
+            (810, 65)
         )
 
         self.point_button.draw(
@@ -85,6 +106,21 @@ class Toolbar:
         )
 
         self.circle_button.draw(
+            surface,
+            button_font
+        )
+
+        self.polygon_button.draw(
+            surface,
+            button_font
+        )
+
+        self.finish_polygon_button.draw(
+            surface,
+            button_font
+        )
+
+        self.select_button.draw(
             surface,
             button_font
         )
