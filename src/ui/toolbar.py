@@ -5,26 +5,34 @@ class Toolbar:
     def __init__(self):
 
         self.point_button = Button(
-            (810, 120, 160, 45),
+            (810, 110, 160, 42),
             "Ponto"
         )
 
         self.dda_button = Button(
-            (810, 175, 160, 45),
+            (810, 160, 160, 42),
             "Reta DDA"
         )
 
         self.bresenham_button = Button(
-            (810, 230, 160, 45),
+            (810, 210, 160, 42),
             "Reta Bresenham"
         )
 
+        self.circle_button = Button(
+            (810, 260, 160, 42),
+            "Circunferencia"
+        )
+
         self.clear_button = Button(
-            (810, 285, 160, 45),
+            (810, 310, 160, 42),
             "Limpar"
         )
 
-    def handle_click(self, position):
+    def handle_click(
+        self,
+        position
+    ):
 
         if self.point_button.contains(position):
             return "point"
@@ -34,6 +42,9 @@ class Toolbar:
 
         if self.bresenham_button.contains(position):
             return "bresenham"
+
+        if self.circle_button.contains(position):
+            return "circle"
 
         if self.clear_button.contains(position):
             return "clear"
@@ -55,7 +66,7 @@ class Toolbar:
 
         surface.blit(
             title,
-            (810, 80)
+            (810, 70)
         )
 
         self.point_button.draw(
@@ -69,6 +80,11 @@ class Toolbar:
         )
 
         self.bresenham_button.draw(
+            surface,
+            button_font
+        )
+
+        self.circle_button.draw(
             surface,
             button_font
         )

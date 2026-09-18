@@ -142,3 +142,58 @@ def test_bresenham_reverse():
 
 def test_bresenham_single_point():
     assert bresenham_line(7, 9, 7, 9) == [(7, 9)]
+
+
+from src.algorithms.rasterization import bresenham_circle
+
+
+def test_circle_radius_zero():
+    assert bresenham_circle(
+        5,
+        5,
+        0
+    ) == [(5, 5)]
+
+
+def test_circle_has_axis_points():
+
+    pixels = bresenham_circle(
+        10,
+        10,
+        4
+    )
+
+    assert (10, 14) in pixels
+    assert (10, 6) in pixels
+    assert (14, 10) in pixels
+    assert (6, 10) in pixels
+
+
+def test_circle_symmetry():
+
+    pixels = set(
+        bresenham_circle(
+            0,
+            0,
+            5
+        )
+    )
+
+    for x, y in list(pixels):
+
+        assert (-x, y) in pixels
+        assert (x, -y) in pixels
+        assert (-x, -y) in pixels
+
+
+def test_circle_negative_radius():
+
+    import pytest
+
+    with pytest.raises(ValueError):
+
+        bresenham_circle(
+            0,
+            0,
+            -1
+        )

@@ -8,7 +8,11 @@ from src.ui.toolbar import Toolbar
 WINDOW_WIDTH = 1000
 WINDOW_HEIGHT = 720
 
-BACKGROUND_COLOR = (245, 246, 248)
+BACKGROUND_COLOR = (
+    245,
+    246,
+    248
+)
 
 
 def main():
@@ -16,7 +20,10 @@ def main():
     pygame.init()
 
     screen = pygame.display.set_mode(
-        (WINDOW_WIDTH, WINDOW_HEIGHT)
+        (
+            WINDOW_WIDTH,
+            WINDOW_HEIGHT
+        )
     )
 
     pygame.display.set_caption(
@@ -41,15 +48,13 @@ def main():
         15
     )
 
-    canvas_rect = pygame.Rect(
-        20,
-        80,
-        760,
-        600
-    )
-
     canvas = PixelCanvas(
-        canvas_rect,
+        pygame.Rect(
+            20,
+            80,
+            760,
+            600
+        ),
         cell_size=20
     )
 
@@ -63,147 +68,162 @@ def main():
 
     while running:
 
-        # =================================
-        # EVENTOS
-        # =================================
-
         for event in pygame.event.get():
 
             if event.type == pygame.QUIT:
 
                 running = False
 
-            if event.type == pygame.MOUSEBUTTONDOWN:
+            if event.type != pygame.MOUSEBUTTONDOWN:
+                continue
 
-                if event.button != 1:
-                    continue
+            if event.button != 1:
+                continue
 
-                # =========================
-                # TOOLBAR
-                # =========================
+            action = toolbar.handle_click(
+                event.pos
+            )
 
-                action = toolbar.handle_click(
+            # =============================
+            # TOOLBAR
+            # =============================
+
+            if action == "clear":
+
+                scene.clear()
+
+                print(
+                    "Cena limpa."
+                )
+
+                continue
+
+            if action in (
+                "point",
+                "dda",
+                "bresenham",
+                "circle",
+            ):
+
+                current_tool = action
+
+                scene.cancel_pending()
+
+                tool_names = {
+                    "point": "Ponto",
+                    "dda": "Reta DDA",
+                    "bresenham": "Reta Bresenham",
+                    "circle": "Circunferencia Bresenham",
+                }
+
+                print(
+                    "Ferramenta selecionada:",
+                    tool_names[action]
+                )
+
+                continue
+
+            # =============================
+            # CANVAS
+            # =============================
+
+            grid_position = (
+                canvas.screen_to_grid(
                     event.pos
                 )
+            )
 
-                if action == "clear":
+            if grid_position is None:
+                continue
 
-                    scene.clear()
+            x, y = grid_position
 
-                    print(
-                        "Cena limpa."
-                    )
+            # =============================
+            # PONTO
+            # =============================
 
-                    continue
+            if current_tool == "point":
 
-                if action in (
-                    "point",
-                    "dda",
-                    "bresenham",
-                ):
+                scene.add_point(
+                    x,
+                    y
+                )
 
-                    current_tool = action
+                print(
+                    f"Ponto criado: ({x}, {y})"
+                )
 
-                    scene.cancel_pending_line()
+            # =============================
+            # RETAS
+            # =============================
 
-                    tool_names_terminal = {
-                        "point": "Ponto",
-                        "dda": "Reta DDA",
-                        "bresenham": "Reta Bresenham",
-                    }
+            elif current_tool in (
+                "dda",
+                "bresenham",
+            ):
 
-                    print(
-                        "Ferramenta selecionada:",
-                        tool_names_terminal[action]
-                    )
-
-                    continue
-
-                # =========================
-                # CANVAS
-                # =========================
-
-                grid_position = (
-                    canvas.screen_to_grid(
-                        event.pos
+                result = (
+                    scene.start_or_finish_line(
+                        x,
+                        y,
+                        current_tool
                     )
                 )
 
-                if grid_position is None:
-                    continue
+                name = (
+                    "DDA"
+                    if current_tool == "dda"
+                    else "Bresenham"
+                )
 
-                x, y = grid_position
+                if result == "start":
 
-                # =========================
-                # PONTO
-                # =========================
+                    print(
+                        f"{name} inicio: ({x}, {y})"
+                    )
 
-                if current_tool == "point":
+                else:
 
-                    scene.add_point(
+                    print(
+                        f"{name}: reta concluida."
+                    )
+
+            # =============================
+            # CIRCUNFERENCIA
+            # =============================
+
+            elif current_tool == "circle":
+
+                result = (
+                    scene.start_or_finish_circle(
                         x,
                         y
                     )
+                )
+
+                if result == "center":
 
                     print(
-                        f"Ponto criado: ({x}, {y})"
+                        "Centro da circunferencia:",
+                        f"({x}, {y})"
                     )
 
-                # =========================
-                # DDA / BRESENHAM
-                # =========================
+                else:
 
-                elif current_tool in (
-                    "dda",
-                    "bresenham",
-                ):
-
-                    result = (
-                        scene.start_or_finish_line(
-                            x,
-                            y,
-                            current_tool
-                        )
+                    circle = (
+                        scene.circles[-1]
                     )
 
-                    algorithm_name = (
-                        "DDA"
-                        if current_tool == "dda"
-                        else "Bresenham"
+                    print(
+                        "Circunferencia criada:",
+                        f"centro=({circle.center.x}, "
+                        f"{circle.center.y}), "
+                        f"raio={circle.radius}"
                     )
 
-                    if result == "start":
-
-                        print(
-                            f"{algorithm_name} inicio: "
-                            f"({x}, {y})"
-                        )
-
-                    elif result == "finish":
-
-                        if current_tool == "dda":
-
-                            line = (
-                                scene.dda_lines[-1]
-                            )
-
-                        else:
-
-                            line = (
-                                scene.bresenham_lines[-1]
-                            )
-
-                        print(
-                            f"{algorithm_name} reta criada: "
-                            f"({line.start.x}, "
-                            f"{line.start.y}) -> "
-                            f"({line.end.x}, "
-                            f"{line.end.y})"
-                        )
-
-        # =================================
+        # =============================
         # DESENHO
-        # =================================
+        # =============================
 
         screen.fill(
             BACKGROUND_COLOR
@@ -235,48 +255,51 @@ def main():
             normal_font
         )
 
-        # =========================
-        # FERRAMENTA ATUAL
-        # =========================
-
         tool_names = {
             "point": "Ponto",
             "dda": "Reta DDA",
             "bresenham": "Reta Bresenham",
+            "circle": "Circunferencia",
         }
 
-        active_label = normal_font.render(
+        active = normal_font.render(
             f"Ferramenta: {tool_names[current_tool]}",
             True,
             (30, 90, 180)
         )
 
         screen.blit(
-            active_label,
-            (810, 360)
+            active,
+            (810, 380)
         )
 
-        # =========================
-        # INSTRUCOES
-        # =========================
+        if current_tool == "circle":
 
-        if current_tool == "point":
+            instructions = [
+                "1o clique: centro",
+                "2o clique: raio"
+            ]
 
-            instruction_text = [
-                "Clique no canvas",
-                "para criar pontos."
+        elif current_tool in (
+            "dda",
+            "bresenham",
+        ):
+
+            instructions = [
+                "1o clique: inicio",
+                "2o clique: fim"
             ]
 
         else:
 
-            instruction_text = [
-                "Clique no ponto inicial",
-                "e depois no ponto final."
+            instructions = [
+                "Clique no canvas",
+                "para criar um ponto."
             ]
 
-        y_position = 400
+        y_position = 420
 
-        for text in instruction_text:
+        for text in instructions:
 
             label = small_font.render(
                 text,
@@ -291,22 +314,16 @@ def main():
 
             y_position += 22
 
-        # =========================
-        # ESTATISTICAS
-        # =========================
-
-        labels = [
+        statistics = [
             f"Pontos: {len(scene.points)}",
-            f"Retas DDA: {len(scene.dda_lines)}",
-            (
-                "Retas Bresenham: "
-                f"{len(scene.bresenham_lines)}"
-            ),
+            f"DDA: {len(scene.dda_lines)}",
+            f"Bresenham: {len(scene.bresenham_lines)}",
+            f"Circulos: {len(scene.circles)}",
         ]
 
-        y_position = 475
+        y_position = 490
 
-        for text in labels:
+        for text in statistics:
 
             label = normal_font.render(
                 text,
@@ -319,32 +336,7 @@ def main():
                 (810, y_position)
             )
 
-            y_position += 30
-
-        # =========================
-        # PRIMEIRO PONTO
-        # =========================
-
-        if scene.pending_line_start is not None:
-
-            pending = (
-                scene.pending_line_start
-            )
-
-            pending_label = small_font.render(
-                (
-                    "Inicio: "
-                    f"({pending.x}, "
-                    f"{pending.y})"
-                ),
-                True,
-                (200, 120, 20)
-            )
-
-            screen.blit(
-                pending_label,
-                (810, 580)
-            )
+            y_position += 28
 
         pygame.display.flip()
 

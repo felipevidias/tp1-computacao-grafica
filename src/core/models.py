@@ -19,3 +19,10 @@ class Line:
 class Polygon:
     vertices: list[Point] = field(default_factory=list)
     selected: bool = False
+
+
+@dataclass
+class Circle:
+    center: Point
+    radius: int
+    selected: bool = False
