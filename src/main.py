@@ -13,6 +13,10 @@ from src.ui.canvas import PixelCanvas
 from src.ui.toolbar import Toolbar
 from src.ui.transform_panel import TransformPanel
 from src.ui.clipping_tool import ClippingTool
+from src.core.history import HistoryManager
+from src.core.persistence import load_scene, save_scene
+from src.ui.project_actions import ProjectActions
+from src.ui.help_panel import HelpPanel
 
 
 WINDOW_WIDTH = 1260
@@ -290,6 +294,10 @@ def main():
 
     clipping_tool = ClippingTool()
 
+    history = HistoryManager(scene)
+    project_actions = ProjectActions()
+    help_panel = HelpPanel()
+
     current_tool = "point"
 
     selection_start = None
@@ -316,6 +324,84 @@ def main():
 
                 running = False
 
+                continue
+
+            # ==================================
+            # ACOES GLOBAIS
+            # ==================================
+
+            if (
+                event.type == pygame.MOUSEBUTTONDOWN
+                and event.button == 1
+            ):
+
+                history.observe(scene)
+
+                project_action = (
+                    project_actions.handle_click(
+                        event.pos
+                    )
+                )
+
+                if project_action is not None:
+
+                    if project_action == "undo":
+                        restored = history.undo()
+
+                        if restored is None:
+                            status_message = "Nada para desfazer."
+                        else:
+                            scene = restored
+                            clipping_tool.clear_result()
+                            status_message = "Desfazer aplicado."
+
+                    elif project_action == "redo":
+                        restored = history.redo()
+
+                        if restored is None:
+                            status_message = "Nada para refazer."
+                        else:
+                            scene = restored
+                            clipping_tool.clear_result()
+                            status_message = "Refazer aplicado."
+
+                    elif project_action == "save":
+                        saved = save_scene(scene)
+                        status_message = (
+                            f"Cena salva em {saved}."
+                        )
+
+                    elif project_action == "load":
+                        try:
+                            scene = load_scene()
+                            history.observe(scene)
+                            clipping_tool.clear_result()
+                            status_message = "Cena carregada."
+
+                        except FileNotFoundError:
+                            status_message = "Nenhuma cena salva."
+
+                        except Exception as error:
+                            status_message = (
+                                f"Erro ao carregar: {error}"
+                            )
+
+                    elif project_action == "help":
+                        help_panel.toggle()
+
+                        status_message = (
+                            "Ajuda aberta."
+                            if help_panel.visible
+                            else "Ajuda fechada."
+                        )
+
+                    print(status_message)
+                    continue
+
+                if help_panel.visible:
+                    continue
+
+            elif help_panel.visible:
                 continue
 
             # ==================================
@@ -711,6 +797,8 @@ def main():
                 status_message
             )
 
+        history.observe(scene)
+
         # ======================================
         # RENDERIZACAO
         # ======================================
@@ -851,6 +939,18 @@ def main():
         screen.blit(
             status,
             (20, 695)
+        )
+
+        help_panel.draw(
+            screen,
+            title_font,
+            normal_font,
+            small_font
+        )
+
+        project_actions.draw(
+            screen,
+            small_font
         )
 
         pygame.display.flip()

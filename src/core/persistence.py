@@ -1,0 +1,186 @@
+import json
+from pathlib import Path
+
+from src.core.models import Circle, Line, Point, Polygon
+from src.core.scene import Scene
+
+
+SCENE_VERSION = 1
+DEFAULT_SCENE_PATH = Path("data/scene.json")
+
+
+def point_to_dict(point):
+    return {
+        "x": point.x,
+        "y": point.y,
+        "selected": bool(point.selected),
+    }
+
+
+def point_from_dict(data):
+    return Point(
+        int(data["x"]),
+        int(data["y"]),
+        bool(data.get("selected", False)),
+    )
+
+
+def line_to_dict(line):
+    return {
+        "start": point_to_dict(line.start),
+        "end": point_to_dict(line.end),
+        "selected": bool(line.selected),
+    }
+
+
+def line_from_dict(data):
+    return Line(
+        start=point_from_dict(data["start"]),
+        end=point_from_dict(data["end"]),
+        selected=bool(data.get("selected", False)),
+    )
+
+
+def circle_to_dict(circle):
+    return {
+        "center": point_to_dict(circle.center),
+        "radius": int(circle.radius),
+        "selected": bool(circle.selected),
+    }
+
+
+def circle_from_dict(data):
+    return Circle(
+        center=point_from_dict(data["center"]),
+        radius=int(data["radius"]),
+        selected=bool(data.get("selected", False)),
+    )
+
+
+def polygon_to_dict(polygon):
+    return {
+        "vertices": [
+            point_to_dict(vertex)
+            for vertex in polygon.vertices
+        ],
+        "selected": bool(polygon.selected),
+    }
+
+
+def polygon_from_dict(data):
+    return Polygon(
+        vertices=[
+            point_from_dict(vertex)
+            for vertex in data["vertices"]
+        ],
+        selected=bool(data.get("selected", False)),
+    )
+
+
+def scene_to_dict(scene):
+    return {
+        "version": SCENE_VERSION,
+
+        "points": [
+            point_to_dict(p)
+            for p in scene.points
+        ],
+
+        "dda_lines": [
+            line_to_dict(line)
+            for line in scene.dda_lines
+        ],
+
+        "bresenham_lines": [
+            line_to_dict(line)
+            for line in scene.bresenham_lines
+        ],
+
+        "circles": [
+            circle_to_dict(circle)
+            for circle in scene.circles
+        ],
+
+        "polygons": [
+            polygon_to_dict(polygon)
+            for polygon in scene.polygons
+        ],
+    }
+
+
+def scene_from_dict(data):
+    if not isinstance(data, dict):
+        raise ValueError("Cena invalida.")
+
+    if data.get("version") != SCENE_VERSION:
+        raise ValueError(
+            "Versao de cena nao suportada."
+        )
+
+    scene = Scene()
+
+    scene.points = [
+        point_from_dict(item)
+        for item in data.get("points", [])
+    ]
+
+    scene.dda_lines = [
+        line_from_dict(item)
+        for item in data.get("dda_lines", [])
+    ]
+
+    scene.bresenham_lines = [
+        line_from_dict(item)
+        for item in data.get(
+            "bresenham_lines",
+            []
+        )
+    ]
+
+    scene.circles = [
+        circle_from_dict(item)
+        for item in data.get("circles", [])
+    ]
+
+    scene.polygons = [
+        polygon_from_dict(item)
+        for item in data.get("polygons", [])
+    ]
+
+    scene.cancel_pending()
+
+    return scene
+
+
+def save_scene(scene, path=DEFAULT_SCENE_PATH):
+    path = Path(path)
+
+    path.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    with path.open(
+        "w",
+        encoding="utf-8"
+    ) as file:
+        json.dump(
+            scene_to_dict(scene),
+            file,
+            indent=2,
+            ensure_ascii=False,
+        )
+
+    return path
+
+
+def load_scene(path=DEFAULT_SCENE_PATH):
+    path = Path(path)
+
+    with path.open(
+        "r",
+        encoding="utf-8"
+    ) as file:
+        data = json.load(file)
+
+    return scene_from_dict(data)
