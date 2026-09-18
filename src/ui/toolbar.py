@@ -1,0 +1,31 @@
+import pygame
+
+from src.ui.widgets import Button
+
+
+class Toolbar:
+    def __init__(self):
+        self.clear_button = Button(
+            (810, 120, 160, 45),
+            "Limpar"
+        )
+
+    def handle_click(self, position):
+        if self.clear_button.contains(position):
+            return "clear"
+
+        return None
+
+    def draw(self, surface, title_font, button_font):
+        title = title_font.render(
+            "Ferramentas",
+            True,
+            (40, 40, 40)
+        )
+
+        surface.blit(title, (810, 80))
+
+        self.clear_button.draw(
+            surface,
+            button_font
+        )
