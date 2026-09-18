@@ -326,3 +326,166 @@ def test_no_selected_objects():
         3,
         3
     )
+
+
+def test_translate_selected_circle():
+
+    scene = Scene()
+
+    scene.start_or_finish_circle(
+        10,
+        10
+    )
+
+    scene.start_or_finish_circle(
+        13,
+        10
+    )
+
+    circle = scene.circles[0]
+
+    circle.selected = True
+
+    translate_selected(
+        scene,
+        2,
+        -1
+    )
+
+    assert (
+        circle.center.x,
+        circle.center.y
+    ) == (
+        12,
+        9
+    )
+
+    assert circle.radius == 3
+
+
+def test_uniform_scale_circle():
+
+    scene = Scene()
+
+    scene.start_or_finish_circle(
+        10,
+        10
+    )
+
+    scene.start_or_finish_circle(
+        13,
+        10
+    )
+
+    circle = scene.circles[0]
+
+    circle.selected = True
+
+    result = scale_selected(
+        scene,
+        2,
+        2
+    )
+
+    assert (
+        circle.center.x,
+        circle.center.y
+    ) == (
+        10,
+        10
+    )
+
+    assert circle.radius == 6
+
+    assert (
+        result["skipped_circles"]
+        == 0
+    )
+
+
+def test_nonuniform_scale_skips_circle():
+
+    scene = Scene()
+
+    scene.start_or_finish_circle(
+        10,
+        10
+    )
+
+    scene.start_or_finish_circle(
+        13,
+        10
+    )
+
+    circle = scene.circles[0]
+
+    circle.selected = True
+
+    result = scale_selected(
+        scene,
+        2,
+        1
+    )
+
+    assert circle.radius == 3
+
+    assert (
+        circle.center.x,
+        circle.center.y
+    ) == (
+        10,
+        10
+    )
+
+    assert (
+        result["skipped_circles"]
+        == 1
+    )
+
+
+def test_reflect_selected_polygon_y():
+
+    scene = Scene()
+
+    scene.add_polygon_vertex(
+        6,
+        1
+    )
+
+    scene.add_polygon_vertex(
+        8,
+        1
+    )
+
+    scene.add_polygon_vertex(
+        7,
+        3
+    )
+
+    scene.finish_polygon()
+
+    polygon = scene.polygons[0]
+
+    polygon.selected = True
+
+    reflect_selected(
+        scene,
+        "y",
+        origin_x=5,
+        origin_y=0
+    )
+
+    coordinates = {
+        (
+            vertex.x,
+            vertex.y
+        )
+        for vertex
+        in polygon.vertices
+    }
+
+    assert coordinates == {
+        (4, 1),
+        (2, 1),
+        (3, 3),
+    }

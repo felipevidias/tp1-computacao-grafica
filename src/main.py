@@ -1,11 +1,20 @@
 import pygame
 
 from src.core.scene import Scene
+
+from src.core.transform_controller import (
+    reflect_selected,
+    rotate_selected,
+    scale_selected,
+    translate_selected,
+)
+
 from src.ui.canvas import PixelCanvas
 from src.ui.toolbar import Toolbar
+from src.ui.transform_panel import TransformPanel
 
 
-WINDOW_WIDTH = 1000
+WINDOW_WIDTH = 1260
 WINDOW_HEIGHT = 720
 
 BACKGROUND_COLOR = (
@@ -21,60 +30,92 @@ def draw_selection_rectangle(
     start,
     end
 ):
-    """
-    Desenha apenas a representacao visual
-    da regiao de selecao.
 
-    Nao participa dos algoritmos de rasterizacao.
-    """
-
-    if start is None or end is None:
+    if (
+        start is None
+        or end is None
+    ):
         return
 
     x0, y0 = start
     x1, y1 = end
 
-    min_x = min(x0, x1)
-    max_x = max(x0, x1)
+    min_x = min(
+        x0,
+        x1
+    )
 
-    min_y = min(y0, y1)
-    max_y = max(y0, y1)
+    max_x = max(
+        x0,
+        x1
+    )
+
+    min_y = min(
+        y0,
+        y1
+    )
+
+    max_y = max(
+        y0,
+        y1
+    )
 
     screen_x = (
         canvas.rect.x
-        + min_x * canvas.cell_size
+        + min_x
+        * canvas.cell_size
     )
 
     screen_y = (
         canvas.rect.y
-        + min_y * canvas.cell_size
+        + min_y
+        * canvas.cell_size
     )
 
     width = (
-        max_x - min_x + 1
+        max_x
+        - min_x
+        + 1
     ) * canvas.cell_size
 
     height = (
-        max_y - min_y + 1
+        max_y
+        - min_y
+        + 1
     ) * canvas.cell_size
 
     overlay = pygame.Surface(
-        (width, height),
+        (
+            width,
+            height
+        ),
         pygame.SRCALPHA
     )
 
     overlay.fill(
-        (30, 120, 230, 45)
+        (
+            30,
+            120,
+            230,
+            45
+        )
     )
 
     surface.blit(
         overlay,
-        (screen_x, screen_y)
+        (
+            screen_x,
+            screen_y
+        )
     )
 
     pygame.draw.rect(
         surface,
-        (30, 120, 230),
+        (
+            30,
+            120,
+            230
+        ),
         pygame.Rect(
             screen_x,
             screen_y,
@@ -83,6 +124,116 @@ def draw_selection_rectangle(
         ),
         width=2
     )
+
+
+def perform_transformation(
+    action,
+    scene,
+    canvas,
+    transform_panel
+):
+
+    if action == "reset":
+
+        transform_panel.reset()
+
+        return (
+            "Parametros restaurados."
+        )
+
+    if action == "parameter":
+
+        return (
+            "Parametro alterado."
+        )
+
+    if scene.selected_count() == 0:
+
+        return (
+            "Selecione pelo menos um objeto."
+        )
+
+    if action == "translate":
+
+        affected = translate_selected(
+            scene,
+            transform_panel.tx.value,
+            transform_panel.ty.value
+        )
+
+        return (
+            "Translacao aplicada "
+            f"(TX={transform_panel.tx.formatted_value()}, "
+            f"TY={transform_panel.ty.formatted_value()}). "
+            f"Elementos: {affected}"
+        )
+
+    if action == "rotate":
+
+        affected = rotate_selected(
+            scene,
+            transform_panel.angle.value
+        )
+
+        return (
+            "Rotacao aplicada: "
+            f"{transform_panel.angle.formatted_value()} graus. "
+            f"Elementos: {affected}"
+        )
+
+    if action == "scale":
+
+        result = scale_selected(
+            scene,
+            transform_panel.sx.value,
+            transform_panel.sy.value
+        )
+
+        message = (
+            "Escala aplicada "
+            f"(SX={transform_panel.sx.formatted_value()}, "
+            f"SY={transform_panel.sy.formatted_value()})."
+        )
+
+        if (
+            result["skipped_circles"]
+            > 0
+        ):
+
+            message += (
+                " Circunferencia ignorada "
+                "em escala nao uniforme."
+            )
+
+        return message
+
+    origin_x, origin_y = (
+        canvas.axis_origin()
+    )
+
+    axis_map = {
+        "reflect_x": "x",
+        "reflect_y": "y",
+        "reflect_xy": "xy",
+    }
+
+    if action in axis_map:
+
+        axis = axis_map[action]
+
+        affected = reflect_selected(
+            scene,
+            axis,
+            origin_x,
+            origin_y
+        )
+
+        return (
+            f"Reflexao {axis.upper()} aplicada. "
+            f"Elementos: {affected}"
+        )
+
+    return None
 
 
 def main():
@@ -104,18 +255,18 @@ def main():
 
     title_font = pygame.font.SysFont(
         "Arial",
-        26,
+        25,
         bold=True
     )
 
     normal_font = pygame.font.SysFont(
         "Arial",
-        16
+        15
     )
 
     small_font = pygame.font.SysFont(
         "Arial",
-        14
+        13
     )
 
     canvas = PixelCanvas(
@@ -132,15 +283,20 @@ def main():
 
     toolbar = Toolbar()
 
+    transform_panel = (
+        TransformPanel()
+    )
+
     current_tool = "point"
 
-    # Selecao retangular.
     selection_start = None
     selection_end = None
+
     selecting = False
 
     status_message = (
-        "Selecione uma ferramenta."
+        "Crie objetos e utilize "
+        "a selecao retangular."
     )
 
     running = True
@@ -149,370 +305,386 @@ def main():
 
         for event in pygame.event.get():
 
-            # =================================
-            # FECHAR
-            # =================================
+            # ==================================
+            # SAIR
+            # ==================================
 
             if event.type == pygame.QUIT:
 
                 running = False
 
-            # =================================
-            # MOVIMENTO DURANTE SELECAO
-            # =================================
+                continue
 
-            elif (
+            # ==================================
+            # ARRASTAR SELECAO
+            # ==================================
+
+            if (
                 event.type
                 == pygame.MOUSEMOTION
                 and selecting
             ):
 
-                grid_position = (
+                position = (
                     canvas.screen_to_grid(
                         event.pos
                     )
                 )
 
-                if grid_position is not None:
+                if position is not None:
 
                     selection_end = (
-                        grid_position
+                        position
                     )
 
-            # =================================
-            # SOLTAR MOUSE
-            # =================================
+                continue
 
-            elif (
+            # ==================================
+            # FINALIZAR SELECAO
+            # ==================================
+
+            if (
                 event.type
                 == pygame.MOUSEBUTTONUP
+                and event.button == 1
+                and selecting
             ):
 
-                if (
-                    event.button == 1
-                    and selecting
-                ):
-
-                    grid_position = (
-                        canvas.screen_to_grid(
-                            event.pos
-                        )
-                    )
-
-                    if grid_position is not None:
-
-                        selection_end = (
-                            grid_position
-                        )
-
-                    if (
-                        selection_start
-                        is not None
-                        and selection_end
-                        is not None
-                    ):
-
-                        scene.select_rectangle(
-                            selection_start[0],
-                            selection_start[1],
-                            selection_end[0],
-                            selection_end[1]
-                        )
-
-                        status_message = (
-                            "Selecao concluida: "
-                            f"{scene.selected_count()} "
-                            "objeto(s)."
-                        )
-
-                        print(
-                            status_message
-                        )
-
-                    selecting = False
-
-            # =================================
-            # CLIQUE
-            # =================================
-
-            elif (
-                event.type
-                == pygame.MOUSEBUTTONDOWN
-            ):
-
-                # -----------------------------
-                # Clique direito:
-                # finalizar poligono rapidamente
-                # -----------------------------
-
-                if (
-                    event.button == 3
-                    and current_tool == "polygon"
-                ):
-
-                    if scene.finish_polygon():
-
-                        status_message = (
-                            "Poligono finalizado."
-                        )
-
-                    else:
-
-                        status_message = (
-                            "Poligono precisa de "
-                            "pelo menos 3 vertices."
-                        )
-
-                    print(
-                        status_message
-                    )
-
-                    continue
-
-                if event.button != 1:
-                    continue
-
-                # =================================
-                # TOOLBAR
-                # =================================
-
-                action = toolbar.handle_click(
-                    event.pos
-                )
-
-                # -----------------------------
-                # LIMPAR
-                # -----------------------------
-
-                if action == "clear":
-
-                    scene.clear()
-
-                    selection_start = None
-                    selection_end = None
-                    selecting = False
-
-                    status_message = (
-                        "Cena limpa."
-                    )
-
-                    print(
-                        status_message
-                    )
-
-                    continue
-
-                # -----------------------------
-                # FINALIZAR POLIGONO
-                # -----------------------------
-
-                if action == "finish_polygon":
-
-                    if scene.finish_polygon():
-
-                        status_message = (
-                            "Poligono finalizado."
-                        )
-
-                    else:
-
-                        status_message = (
-                            "Adicione pelo menos "
-                            "3 vertices."
-                        )
-
-                    print(
-                        status_message
-                    )
-
-                    continue
-
-                # -----------------------------
-                # MUDAR FERRAMENTA
-                # -----------------------------
-
-                if action in (
-                    "point",
-                    "dda",
-                    "bresenham",
-                    "circle",
-                    "polygon",
-                    "select",
-                ):
-
-                    # Se trocar de ferramenta no meio
-                    # de uma operacao, cancela a operacao.
-                    scene.cancel_pending()
-
-                    current_tool = action
-
-                    selection_start = None
-                    selection_end = None
-                    selecting = False
-
-                    tool_names = {
-                        "point": "Ponto",
-                        "dda": "Reta DDA",
-                        "bresenham": "Reta Bresenham",
-                        "circle": "Circunferencia Bresenham",
-                        "polygon": "Poligono",
-                        "select": "Selecao Retangular",
-                    }
-
-                    status_message = (
-                        "Ferramenta: "
-                        f"{tool_names[action]}"
-                    )
-
-                    print(
-                        status_message
-                    )
-
-                    continue
-
-                # =================================
-                # CANVAS
-                # =================================
-
-                grid_position = (
+                position = (
                     canvas.screen_to_grid(
                         event.pos
                     )
                 )
 
-                if grid_position is None:
-                    continue
-
-                x, y = grid_position
-
-                # =================================
-                # PONTO
-                # =================================
-
-                if current_tool == "point":
-
-                    scene.add_point(
-                        x,
-                        y
-                    )
-
-                    status_message = (
-                        f"Ponto criado: ({x}, {y})"
-                    )
-
-                # =================================
-                # RETAS
-                # =================================
-
-                elif current_tool in (
-                    "dda",
-                    "bresenham",
-                ):
-
-                    result = (
-                        scene.start_or_finish_line(
-                            x,
-                            y,
-                            current_tool
-                        )
-                    )
-
-                    algorithm = (
-                        "DDA"
-                        if current_tool == "dda"
-                        else "Bresenham"
-                    )
-
-                    if result == "start":
-
-                        status_message = (
-                            f"{algorithm}: "
-                            "selecione o ponto final."
-                        )
-
-                    else:
-
-                        status_message = (
-                            f"Reta {algorithm} criada."
-                        )
-
-                # =================================
-                # CIRCUNFERENCIA
-                # =================================
-
-                elif current_tool == "circle":
-
-                    result = (
-                        scene.start_or_finish_circle(
-                            x,
-                            y
-                        )
-                    )
-
-                    if result == "center":
-
-                        status_message = (
-                            "Centro definido. "
-                            "Clique para definir o raio."
-                        )
-
-                    else:
-
-                        circle = (
-                            scene.circles[-1]
-                        )
-
-                        status_message = (
-                            "Circunferencia criada. "
-                            f"Raio = {circle.radius}"
-                        )
-
-                # =================================
-                # POLIGONO
-                # =================================
-
-                elif current_tool == "polygon":
-
-                    scene.add_polygon_vertex(
-                        x,
-                        y
-                    )
-
-                    status_message = (
-                        "Vertice adicionado. "
-                        f"Total: "
-                        f"{len(scene.pending_polygon_vertices)}"
-                    )
-
-                # =================================
-                # SELECAO RETANGULAR
-                # =================================
-
-                elif current_tool == "select":
-
-                    selection_start = (
-                        x,
-                        y
-                    )
+                if position is not None:
 
                     selection_end = (
-                        x,
-                        y
+                        position
                     )
 
-                    selecting = True
+                if (
+                    selection_start
+                    is not None
+                    and selection_end
+                    is not None
+                ):
+
+                    scene.select_rectangle(
+                        selection_start[0],
+                        selection_start[1],
+                        selection_end[0],
+                        selection_end[1]
+                    )
 
                     status_message = (
-                        "Arraste para selecionar."
+                        "Selecao concluida: "
+                        f"{scene.selected_count()} "
+                        "objeto(s)."
+                    )
+
+                    print(
+                        status_message
+                    )
+
+                selecting = False
+
+                continue
+
+            if (
+                event.type
+                != pygame.MOUSEBUTTONDOWN
+            ):
+
+                continue
+
+            # ==================================
+            # CLIQUE DIREITO
+            # ==================================
+
+            if (
+                event.button == 3
+                and current_tool == "polygon"
+            ):
+
+                if scene.finish_polygon():
+
+                    status_message = (
+                        "Poligono finalizado."
+                    )
+
+                else:
+
+                    status_message = (
+                        "Poligono precisa de "
+                        "3 vertices."
                     )
 
                 print(
                     status_message
                 )
 
-        # =================================
-        # DESENHO
-        # =================================
+                continue
+
+            if event.button != 1:
+                continue
+
+            # ==================================
+            # PAINEL DE TRANSFORMACOES
+            # ==================================
+
+            transform_action = (
+                transform_panel.handle_click(
+                    event.pos
+                )
+            )
+
+            if transform_action is not None:
+
+                message = perform_transformation(
+                    transform_action,
+                    scene,
+                    canvas,
+                    transform_panel
+                )
+
+                if message:
+
+                    status_message = message
+
+                    print(
+                        status_message
+                    )
+
+                continue
+
+            # ==================================
+            # TOOLBAR
+            # ==================================
+
+            action = toolbar.handle_click(
+                event.pos
+            )
+
+            if action == "clear":
+
+                scene.clear()
+
+                selection_start = None
+                selection_end = None
+
+                selecting = False
+
+                status_message = (
+                    "Cena limpa."
+                )
+
+                print(
+                    status_message
+                )
+
+                continue
+
+            if action == "finish_polygon":
+
+                if scene.finish_polygon():
+
+                    status_message = (
+                        "Poligono finalizado."
+                    )
+
+                else:
+
+                    status_message = (
+                        "Adicione pelo menos "
+                        "3 vertices."
+                    )
+
+                print(
+                    status_message
+                )
+
+                continue
+
+            if action in (
+                "point",
+                "dda",
+                "bresenham",
+                "circle",
+                "polygon",
+                "select",
+            ):
+
+                scene.cancel_pending()
+
+                current_tool = action
+
+                selection_start = None
+                selection_end = None
+
+                selecting = False
+
+                names = {
+                    "point": "Ponto",
+                    "dda": "Reta DDA",
+                    "bresenham": "Reta Bresenham",
+                    "circle": "Circunferencia",
+                    "polygon": "Poligono",
+                    "select": "Selecao Retangular",
+                }
+
+                status_message = (
+                    "Ferramenta: "
+                    f"{names[action]}"
+                )
+
+                print(
+                    status_message
+                )
+
+                continue
+
+            # ==================================
+            # CANVAS
+            # ==================================
+
+            grid_position = (
+                canvas.screen_to_grid(
+                    event.pos
+                )
+            )
+
+            if grid_position is None:
+                continue
+
+            x, y = grid_position
+
+            # ----------------------------------
+            # PONTO
+            # ----------------------------------
+
+            if current_tool == "point":
+
+                scene.add_point(
+                    x,
+                    y
+                )
+
+                status_message = (
+                    f"Ponto criado: ({x}, {y})"
+                )
+
+            # ----------------------------------
+            # RETAS
+            # ----------------------------------
+
+            elif current_tool in (
+                "dda",
+                "bresenham"
+            ):
+
+                result = (
+                    scene.start_or_finish_line(
+                        x,
+                        y,
+                        current_tool
+                    )
+                )
+
+                name = (
+                    "DDA"
+                    if current_tool == "dda"
+                    else "Bresenham"
+                )
+
+                if result == "start":
+
+                    status_message = (
+                        f"{name}: escolha o fim."
+                    )
+
+                else:
+
+                    status_message = (
+                        f"Reta {name} criada."
+                    )
+
+            # ----------------------------------
+            # CIRCUNFERENCIA
+            # ----------------------------------
+
+            elif current_tool == "circle":
+
+                result = (
+                    scene.start_or_finish_circle(
+                        x,
+                        y
+                    )
+                )
+
+                if result == "center":
+
+                    status_message = (
+                        "Centro definido. "
+                        "Escolha o raio."
+                    )
+
+                else:
+
+                    circle = (
+                        scene.circles[-1]
+                    )
+
+                    status_message = (
+                        "Circunferencia criada. "
+                        f"Raio={circle.radius}"
+                    )
+
+            # ----------------------------------
+            # POLIGONO
+            # ----------------------------------
+
+            elif current_tool == "polygon":
+
+                scene.add_polygon_vertex(
+                    x,
+                    y
+                )
+
+                status_message = (
+                    "Vertice adicionado: "
+                    f"{len(scene.pending_polygon_vertices)}"
+                )
+
+            # ----------------------------------
+            # SELECAO
+            # ----------------------------------
+
+            elif current_tool == "select":
+
+                selection_start = (
+                    x,
+                    y
+                )
+
+                selection_end = (
+                    x,
+                    y
+                )
+
+                selecting = True
+
+                status_message = (
+                    "Arraste a regiao "
+                    "de selecao."
+                )
+
+            print(
+                status_message
+            )
+
+        # ======================================
+        # RENDERIZACAO
+        # ======================================
 
         screen.fill(
             BACKGROUND_COLOR
@@ -529,18 +701,20 @@ def main():
             (20, 25)
         )
 
-        # Grade.
         canvas.draw(
             screen
         )
 
-        # Objetos.
+        # Eixos de referencia.
+        canvas.draw_axes(
+            screen
+        )
+
         scene.draw(
             screen,
             canvas
         )
 
-        # Retangulo sendo arrastado.
         if selecting:
 
             draw_selection_rectangle(
@@ -556,9 +730,16 @@ def main():
             normal_font
         )
 
-        # =================================
+        transform_panel.draw(
+            screen,
+            title_font,
+            normal_font,
+            small_font
+        )
+
+        # ======================================
         # INFORMACOES
-        # =================================
+        # ======================================
 
         tool_names = {
             "point": "Ponto",
@@ -570,7 +751,10 @@ def main():
         }
 
         current_label = normal_font.render(
-            f"Atual: {tool_names[current_tool]}",
+            (
+                "Atual: "
+                f"{tool_names[current_tool]}"
+            ),
             True,
             (30, 90, 180)
         )
@@ -586,16 +770,12 @@ def main():
                 f"{scene.selected_count()}"
             ),
             True,
-            (
-                200,
-                55,
-                55
-            )
+            (205, 55, 55)
         )
 
         screen.blit(
             selected_label,
-            (810, 515)
+            (810, 513)
         )
 
         statistics = [
@@ -623,39 +803,18 @@ def main():
                 (810, y_position)
             )
 
-            y_position += 22
+            y_position += 21
 
-        # =================================
-        # STATUS
-        # =================================
-
-        status_title = small_font.render(
-            "Status:",
+        # Status completo na parte inferior.
+        status = small_font.render(
+            status_message[:115],
             True,
-            (60, 60, 60)
+            (55, 55, 55)
         )
 
         screen.blit(
-            status_title,
-            (810, 645)
-        )
-
-        # Limita visualmente o tamanho.
-        display_status = (
-            status_message
-            if len(status_message) <= 24
-            else status_message[:21] + "..."
-        )
-
-        status_label = small_font.render(
-            display_status,
-            True,
-            (70, 70, 70)
-        )
-
-        screen.blit(
-            status_label,
-            (810, 668)
+            status,
+            (20, 695)
         )
 
         pygame.display.flip()
