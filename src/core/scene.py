@@ -1,39 +1,52 @@
-from src.algorithms.rasterization import dda_line
+from src.algorithms.rasterization import (
+    dda_line,
+    bresenham_line,
+)
+
 from src.core.models import Line, Point
 
 
 class Scene:
     def __init__(self):
         self.points: list[Point] = []
-        self.lines: list[Line] = []
 
-        # Primeiro extremo de uma reta ainda em construção.
+        self.dda_lines: list[Line] = []
+        self.bresenham_lines: list[Line] = []
+
+        # Primeiro extremo da reta que está sendo criada.
         self.pending_line_start: Point | None = None
 
     def add_point(self, x: int, y: int):
         """
-        Adiciona um ponto independente à cena.
+        Adiciona um ponto independente.
         """
+
         for point in self.points:
             if point.x == x and point.y == y:
                 return
 
-        self.points.append(Point(x, y))
+        self.points.append(
+            Point(x, y)
+        )
 
-    def add_dda_point(self, x: int, y: int):
+    def start_or_finish_line(
+        self,
+        x: int,
+        y: int,
+        algorithm: str
+    ):
         """
-        Recebe os cliques usados para construir uma reta.
-
         Primeiro clique:
-            armazena o ponto inicial.
+            guarda o ponto inicial.
 
         Segundo clique:
-            cria a reta completa.
+            cria a reta usando o algoritmo selecionado.
         """
 
         point = Point(x, y)
 
         if self.pending_line_start is None:
+
             self.pending_line_start = point
 
             return "start"
@@ -43,26 +56,50 @@ class Scene:
             end=point
         )
 
-        self.lines.append(line)
+        if algorithm == "dda":
+
+            self.dda_lines.append(
+                line
+            )
+
+        elif algorithm == "bresenham":
+
+            self.bresenham_lines.append(
+                line
+            )
+
+        else:
+
+            raise ValueError(
+                f"Algoritmo desconhecido: {algorithm}"
+            )
 
         self.pending_line_start = None
 
         return "finish"
 
     def clear(self):
+
         self.points.clear()
-        self.lines.clear()
+
+        self.dda_lines.clear()
+
+        self.bresenham_lines.clear()
+
         self.pending_line_start = None
 
     def cancel_pending_line(self):
+
         self.pending_line_start = None
 
     def draw(self, surface, canvas):
-        # ---------------------------------
-        # Retas rasterizadas com DDA
-        # ---------------------------------
 
-        for line in self.lines:
+        # =================================
+        # RETAS DDA
+        # =================================
+
+        for line in self.dda_lines:
+
             pixels = dda_line(
                 line.start.x,
                 line.start.y,
@@ -71,6 +108,7 @@ class Scene:
             )
 
             for x, y in pixels:
+
                 canvas.draw_pixel(
                     surface,
                     x,
@@ -78,11 +116,34 @@ class Scene:
                     (45, 145, 75)
                 )
 
-        # ---------------------------------
-        # Pontos independentes
-        # ---------------------------------
+        # =================================
+        # RETAS BRESENHAM
+        # =================================
+
+        for line in self.bresenham_lines:
+
+            pixels = bresenham_line(
+                line.start.x,
+                line.start.y,
+                line.end.x,
+                line.end.y
+            )
+
+            for x, y in pixels:
+
+                canvas.draw_pixel(
+                    surface,
+                    x,
+                    y,
+                    (145, 70, 190)
+                )
+
+        # =================================
+        # PONTOS
+        # =================================
 
         for point in self.points:
+
             color = (
                 (220, 50, 50)
                 if point.selected
@@ -96,11 +157,12 @@ class Scene:
                 color
             )
 
-        # ---------------------------------
-        # Primeiro ponto da próxima reta
-        # ---------------------------------
+        # =================================
+        # PRIMEIRO EXTREMO
+        # =================================
 
         if self.pending_line_start is not None:
+
             canvas.draw_pixel(
                 surface,
                 self.pending_line_start.x,

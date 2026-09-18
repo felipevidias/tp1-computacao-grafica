@@ -12,6 +12,7 @@ BACKGROUND_COLOR = (245, 246, 248)
 
 
 def main():
+
     pygame.init()
 
     screen = pygame.display.set_mode(
@@ -53,9 +54,9 @@ def main():
     )
 
     scene = Scene()
+
     toolbar = Toolbar()
 
-    # Ferramenta inicial.
     current_tool = "point"
 
     running = True
@@ -69,104 +70,136 @@ def main():
         for event in pygame.event.get():
 
             if event.type == pygame.QUIT:
+
                 running = False
 
             if event.type == pygame.MOUSEBUTTONDOWN:
 
-                # Botao esquerdo
-                if event.button == 1:
+                if event.button != 1:
+                    continue
 
-                    # ---------------------
-                    # TOOLBAR
-                    # ---------------------
+                # =========================
+                # TOOLBAR
+                # =========================
 
-                    action = toolbar.handle_click(
-                        event.pos
+                action = toolbar.handle_click(
+                    event.pos
+                )
+
+                if action == "clear":
+
+                    scene.clear()
+
+                    print(
+                        "Cena limpa."
                     )
 
-                    if action == "clear":
-                        scene.clear()
+                    continue
 
-                        print(
-                            "Cena limpa."
-                        )
+                if action in (
+                    "point",
+                    "dda",
+                    "bresenham",
+                ):
 
-                        continue
+                    current_tool = action
 
-                    if action == "point":
-                        current_tool = "point"
+                    scene.cancel_pending_line()
 
-                        scene.cancel_pending_line()
+                    tool_names_terminal = {
+                        "point": "Ponto",
+                        "dda": "Reta DDA",
+                        "bresenham": "Reta Bresenham",
+                    }
 
-                        print(
-                            "Ferramenta selecionada: Ponto"
-                        )
-
-                        continue
-
-                    if action == "dda":
-                        current_tool = "dda"
-
-                        scene.cancel_pending_line()
-
-                        print(
-                            "Ferramenta selecionada: Reta DDA"
-                        )
-
-                        continue
-
-                    # ---------------------
-                    # CANVAS
-                    # ---------------------
-
-                    grid_position = canvas.screen_to_grid(
-                        event.pos
+                    print(
+                        "Ferramenta selecionada:",
+                        tool_names_terminal[action]
                     )
 
-                    if grid_position is None:
-                        continue
+                    continue
 
-                    x, y = grid_position
+                # =========================
+                # CANVAS
+                # =========================
 
-                    # ---------------------
-                    # PONTO
-                    # ---------------------
+                grid_position = (
+                    canvas.screen_to_grid(
+                        event.pos
+                    )
+                )
 
-                    if current_tool == "point":
-                        scene.add_point(
+                if grid_position is None:
+                    continue
+
+                x, y = grid_position
+
+                # =========================
+                # PONTO
+                # =========================
+
+                if current_tool == "point":
+
+                    scene.add_point(
+                        x,
+                        y
+                    )
+
+                    print(
+                        f"Ponto criado: ({x}, {y})"
+                    )
+
+                # =========================
+                # DDA / BRESENHAM
+                # =========================
+
+                elif current_tool in (
+                    "dda",
+                    "bresenham",
+                ):
+
+                    result = (
+                        scene.start_or_finish_line(
                             x,
-                            y
+                            y,
+                            current_tool
                         )
+                    )
+
+                    algorithm_name = (
+                        "DDA"
+                        if current_tool == "dda"
+                        else "Bresenham"
+                    )
+
+                    if result == "start":
 
                         print(
-                            f"Ponto criado: ({x}, {y})"
+                            f"{algorithm_name} inicio: "
+                            f"({x}, {y})"
                         )
 
-                    # ---------------------
-                    # DDA
-                    # ---------------------
+                    elif result == "finish":
 
-                    elif current_tool == "dda":
+                        if current_tool == "dda":
 
-                        result = scene.add_dda_point(
-                            x,
-                            y
+                            line = (
+                                scene.dda_lines[-1]
+                            )
+
+                        else:
+
+                            line = (
+                                scene.bresenham_lines[-1]
+                            )
+
+                        print(
+                            f"{algorithm_name} reta criada: "
+                            f"({line.start.x}, "
+                            f"{line.start.y}) -> "
+                            f"({line.end.x}, "
+                            f"{line.end.y})"
                         )
-
-                        if result == "start":
-                            print(
-                                f"DDA inicio: ({x}, {y})"
-                            )
-
-                        elif result == "finish":
-                            line = scene.lines[-1]
-
-                            print(
-                                "DDA reta criada: "
-                                f"({line.start.x}, {line.start.y}) "
-                                "-> "
-                                f"({line.end.x}, {line.end.y})"
-                            )
 
         # =================================
         # DESENHO
@@ -175,10 +208,6 @@ def main():
         screen.fill(
             BACKGROUND_COLOR
         )
-
-        # ---------------------------------
-        # Titulo
-        # ---------------------------------
 
         title = title_font.render(
             "TP1 - Computacao Grafica",
@@ -191,10 +220,6 @@ def main():
             (20, 25)
         )
 
-        # ---------------------------------
-        # Canvas
-        # ---------------------------------
-
         canvas.draw(
             screen
         )
@@ -204,19 +229,20 @@ def main():
             canvas
         )
 
-        # ---------------------------------
-        # Toolbar
-        # ---------------------------------
-
         toolbar.draw(
             screen,
             title_font,
             normal_font
         )
 
+        # =========================
+        # FERRAMENTA ATUAL
+        # =========================
+
         tool_names = {
             "point": "Ponto",
-            "dda": "Reta DDA"
+            "dda": "Reta DDA",
+            "bresenham": "Reta Bresenham",
         }
 
         active_label = normal_font.render(
@@ -227,30 +253,33 @@ def main():
 
         screen.blit(
             active_label,
-            (810, 305)
+            (810, 360)
         )
 
-        # ---------------------------------
-        # Instrucoes
-        # ---------------------------------
+        # =========================
+        # INSTRUCOES
+        # =========================
 
         if current_tool == "point":
+
             instruction_text = [
                 "Clique no canvas",
                 "para criar pontos."
             ]
 
         else:
+
             instruction_text = [
                 "Clique no ponto inicial",
                 "e depois no ponto final."
             ]
 
-        y_position = 345
+        y_position = 400
 
-        for line_text in instruction_text:
+        for text in instruction_text:
+
             label = small_font.render(
-                line_text,
+                text,
                 True,
                 (70, 70, 70)
             )
@@ -262,45 +291,59 @@ def main():
 
             y_position += 22
 
-        # ---------------------------------
-        # Estatisticas
-        # ---------------------------------
+        # =========================
+        # ESTATISTICAS
+        # =========================
 
-        point_counter = normal_font.render(
+        labels = [
             f"Pontos: {len(scene.points)}",
-            True,
-            (70, 70, 70)
-        )
+            f"Retas DDA: {len(scene.dda_lines)}",
+            (
+                "Retas Bresenham: "
+                f"{len(scene.bresenham_lines)}"
+            ),
+        ]
 
-        screen.blit(
-            point_counter,
-            (810, 420)
-        )
+        y_position = 475
 
-        line_counter = normal_font.render(
-            f"Retas DDA: {len(scene.lines)}",
-            True,
-            (70, 70, 70)
-        )
+        for text in labels:
 
-        screen.blit(
-            line_counter,
-            (810, 450)
-        )
+            label = normal_font.render(
+                text,
+                True,
+                (70, 70, 70)
+            )
 
-        # Primeiro extremo selecionado.
+            screen.blit(
+                label,
+                (810, y_position)
+            )
+
+            y_position += 30
+
+        # =========================
+        # PRIMEIRO PONTO
+        # =========================
+
         if scene.pending_line_start is not None:
-            pending = scene.pending_line_start
+
+            pending = (
+                scene.pending_line_start
+            )
 
             pending_label = small_font.render(
-                f"Inicio: ({pending.x}, {pending.y})",
+                (
+                    "Inicio: "
+                    f"({pending.x}, "
+                    f"{pending.y})"
+                ),
                 True,
                 (200, 120, 20)
             )
 
             screen.blit(
                 pending_label,
-                (810, 490)
+                (810, 580)
             )
 
         pygame.display.flip()

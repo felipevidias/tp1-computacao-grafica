@@ -50,3 +50,70 @@ def dda_line(x0: int, y0: int, x1: int, y1: int) -> list[tuple[int, int]]:
         y += y_increment
 
     return pixels
+
+
+def bresenham_line(
+    x0: int,
+    y0: int,
+    x1: int,
+    y1: int
+) -> list[tuple[int, int]]:
+    """
+    Rasteriza uma reta usando o algoritmo de Bresenham.
+
+    A implementação funciona para:
+    - retas horizontais;
+    - retas verticais;
+    - diagonais;
+    - inclinação positiva;
+    - inclinação negativa;
+    - qualquer ordem dos pontos inicial e final.
+
+    Utiliza apenas operações inteiras para a decisão
+    do próximo pixel.
+    """
+
+    pixels = []
+
+    dx = abs(x1 - x0)
+    dy = abs(y1 - y0)
+
+    # Direção em X
+    if x0 < x1:
+        sx = 1
+    else:
+        sx = -1
+
+    # Direção em Y
+    if y0 < y1:
+        sy = 1
+    else:
+        sy = -1
+
+    # Variável de erro
+    error = dx - dy
+
+    x = x0
+    y = y0
+
+    while True:
+
+        pixels.append((x, y))
+
+        # Chegamos ao ponto final.
+        if x == x1 and y == y1:
+            break
+
+        doubled_error = 2 * error
+
+        # Decide se avança em X.
+        if doubled_error > -dy:
+            error -= dy
+            x += sx
+
+        # Decide se avança em Y.
+        if doubled_error < dx:
+            error += dx
+            y += sy
+
+    return pixels

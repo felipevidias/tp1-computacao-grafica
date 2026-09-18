@@ -3,6 +3,7 @@ from src.ui.widgets import Button
 
 class Toolbar:
     def __init__(self):
+
         self.point_button = Button(
             (810, 120, 160, 45),
             "Ponto"
@@ -13,24 +14,39 @@ class Toolbar:
             "Reta DDA"
         )
 
-        self.clear_button = Button(
+        self.bresenham_button = Button(
             (810, 230, 160, 45),
+            "Reta Bresenham"
+        )
+
+        self.clear_button = Button(
+            (810, 285, 160, 45),
             "Limpar"
         )
 
     def handle_click(self, position):
+
         if self.point_button.contains(position):
             return "point"
 
         if self.dda_button.contains(position):
             return "dda"
 
+        if self.bresenham_button.contains(position):
+            return "bresenham"
+
         if self.clear_button.contains(position):
             return "clear"
 
         return None
 
-    def draw(self, surface, title_font, button_font):
+    def draw(
+        self,
+        surface,
+        title_font,
+        button_font
+    ):
+
         title = title_font.render(
             "Ferramentas",
             True,
@@ -48,6 +64,11 @@ class Toolbar:
         )
 
         self.dda_button.draw(
+            surface,
+            button_font
+        )
+
+        self.bresenham_button.draw(
             surface,
             button_font
         )
