@@ -1,16 +1,30 @@
-import pygame
-
 from src.ui.widgets import Button
 
 
 class Toolbar:
     def __init__(self):
-        self.clear_button = Button(
+        self.point_button = Button(
             (810, 120, 160, 45),
+            "Ponto"
+        )
+
+        self.dda_button = Button(
+            (810, 175, 160, 45),
+            "Reta DDA"
+        )
+
+        self.clear_button = Button(
+            (810, 230, 160, 45),
             "Limpar"
         )
 
     def handle_click(self, position):
+        if self.point_button.contains(position):
+            return "point"
+
+        if self.dda_button.contains(position):
+            return "dda"
+
         if self.clear_button.contains(position):
             return "clear"
 
@@ -23,7 +37,20 @@ class Toolbar:
             (40, 40, 40)
         )
 
-        surface.blit(title, (810, 80))
+        surface.blit(
+            title,
+            (810, 80)
+        )
+
+        self.point_button.draw(
+            surface,
+            button_font
+        )
+
+        self.dda_button.draw(
+            surface,
+            button_font
+        )
 
         self.clear_button.draw(
             surface,
