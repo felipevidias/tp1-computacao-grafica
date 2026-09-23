@@ -39,3 +39,17 @@
 16. No terminal executar pytest -v e mostrar todos os testes passando.
 
 17. Encerrar destacando que os algoritmos foram implementados manualmente.
+
+## Preenchimento
+
+Demonstrar tambem:
+
+1. criar um poligono fechado;
+2. aplicar Flood Fill 4;
+3. limpar preenchimento;
+4. aplicar Flood Fill 8;
+5. limpar preenchimento;
+6. aplicar Boundary Fill 4;
+7. limpar preenchimento;
+8. aplicar Boundary Fill 8;
+9. explicar a diferenca entre conectividade 4 e 8.

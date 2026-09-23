@@ -8,6 +8,7 @@ from src.algorithms.rasterization import (
 
 from src.core.models import (
     Circle,
+    FillRegion,
     Line,
     Point,
     Polygon,
@@ -27,6 +28,8 @@ class Scene:
         self.circles: list[Circle] = []
 
         self.polygons: list[Polygon] = []
+
+        self.fills: list[FillRegion] = []
 
         self.pending_line_start: Point | None = None
 
@@ -405,6 +408,8 @@ class Scene:
 
         self.polygons.clear()
 
+        self.fills.clear()
+
         self.cancel_pending()
 
     # =========================================================
@@ -416,6 +421,24 @@ class Scene:
         surface,
         canvas
     ):
+
+        # =================================
+        # PREENCHIMENTOS
+        # =================================
+        #
+        # Sao desenhados antes dos contornos
+        # para manter as arestas visiveis.
+
+        for region in self.fills:
+
+            for point in region.pixels:
+
+                canvas.draw_pixel(
+                    surface,
+                    point.x,
+                    point.y,
+                    region.color
+                )
 
         # -------------------------
         # DDA

@@ -26,3 +26,12 @@ class Circle:
     center: Point
     radius: int
     selected: bool = False
+
+
+
+@dataclass
+class FillRegion:
+    pixels: list[Point] = field(default_factory=list)
+    algorithm: str = "flood"
+    connectivity: int = 4
+    color: tuple[int, int, int] = (245, 190, 70)

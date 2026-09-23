@@ -17,9 +17,11 @@ from src.core.history import HistoryManager
 from src.core.persistence import load_scene, save_scene
 from src.ui.project_actions import ProjectActions
 from src.ui.help_panel import HelpPanel
+from src.ui.fill_panel import FillPanel
+from src.core.fill_controller import apply_fill
 
 
-WINDOW_WIDTH = 1260
+WINDOW_WIDTH = 1470
 WINDOW_HEIGHT = 720
 
 BACKGROUND_COLOR = (
@@ -298,6 +300,8 @@ def main():
     project_actions = ProjectActions()
     help_panel = HelpPanel()
 
+    fill_panel = FillPanel()
+
     current_tool = "point"
 
     selection_start = None
@@ -403,6 +407,101 @@ def main():
 
             elif help_panel.visible:
                 continue
+
+            # ==================================
+            # PREENCHIMENTO
+            # ==================================
+
+            if (
+                event.type
+                == pygame.MOUSEBUTTONDOWN
+                and event.button == 1
+            ):
+
+                fill_action = (
+                    fill_panel.handle_click(
+                        event.pos
+                    )
+                )
+
+                if fill_action == "mode":
+
+                    status_message = (
+                        "Modo de preenchimento: "
+                        + fill_panel.mode_name()
+                        + ". Clique na regiao."
+                    )
+
+                    print(status_message)
+                    continue
+
+                if fill_action == "clear":
+
+                    scene.fills.clear()
+
+                    status_message = (
+                        "Preenchimentos removidos."
+                    )
+
+                    print(status_message)
+                    continue
+
+                if fill_action == "disable":
+
+                    status_message = (
+                        "Preenchimento desativado."
+                    )
+
+                    print(status_message)
+                    continue
+
+                if (
+                    fill_panel.active_mode
+                    is not None
+                ):
+
+                    grid_position = (
+                        canvas.screen_to_grid(
+                            event.pos
+                        )
+                    )
+
+                    if grid_position is not None:
+
+                        algorithm, connectivity = (
+                            fill_panel.active_mode
+                        )
+
+                        seed_x, seed_y = (
+                            grid_position
+                        )
+
+                        count = apply_fill(
+                            scene,
+                            seed_x,
+                            seed_y,
+                            canvas.cols,
+                            canvas.rows,
+                            algorithm,
+                            connectivity
+                        )
+
+                        algorithm_name = (
+                            "Flood Fill"
+                            if algorithm == "flood"
+                            else "Boundary Fill"
+                        )
+
+                        status_message = (
+                            f"{algorithm_name} "
+                            f"{connectivity}: "
+                            f"{count} pixel(s) "
+                            "preenchido(s)."
+                        )
+
+                        print(status_message)
+
+                        continue
 
             # ==================================
             # RECORTE GRAFICO
@@ -939,6 +1038,13 @@ def main():
         screen.blit(
             status,
             (20, 695)
+        )
+
+        fill_panel.draw(
+            screen,
+            title_font,
+            normal_font,
+            small_font
         )
 
         help_panel.draw(

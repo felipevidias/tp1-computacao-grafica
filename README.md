@@ -94,3 +94,24 @@ src/ui:
 ## Autor
 
 Felipe V. Dias
+
+## Preenchimento de regioes
+
+Tambem foram implementados algoritmos classicos de preenchimento:
+
+- Flood Fill 4-connected
+- Flood Fill 8-connected
+- Boundary Fill 4-connected
+- Boundary Fill 8-connected
+
+Os algoritmos utilizam a matriz logica de pixels da aplicacao.
+
+No modo 4-connected sao considerados os quatro vizinhos ortogonais.
+No modo 8-connected tambem sao consideradas as quatro diagonais.
+
+Para utilizar:
+
+1. crie uma regiao fechada, como um poligono ou circunferencia;
+2. escolha um algoritmo no painel Preenchimento;
+3. clique em um pixel interno da regiao;
+4. use Limpar Fill para remover somente os preenchimentos.
