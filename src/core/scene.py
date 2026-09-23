@@ -31,6 +31,9 @@ class Scene:
 
         self.fills: list[FillRegion] = []
 
+        # Camada raster livre estilo Paint.
+        self.paint_pixels: list[Point] = []
+
         self.pending_line_start: Point | None = None
 
         self.pending_circle_center: Point | None = None
@@ -410,6 +413,8 @@ class Scene:
 
         self.fills.clear()
 
+        self.paint_pixels.clear()
+
         self.cancel_pending()
 
     # =========================================================
@@ -449,7 +454,11 @@ class Scene:
             color = (
                 (230, 60, 60)
                 if line.selected
-                else (45, 145, 75)
+                else getattr(
+                    line,
+                    "color",
+                    (45, 145, 75)
+                )
             )
 
             for x, y in dda_line(
@@ -475,7 +484,11 @@ class Scene:
             color = (
                 (230, 60, 60)
                 if line.selected
-                else (145, 70, 190)
+                else getattr(
+                    line,
+                    "color",
+                    (145, 70, 190)
+                )
             )
 
             for x, y in bresenham_line(
@@ -501,7 +514,11 @@ class Scene:
             color = (
                 (230, 60, 60)
                 if circle.selected
-                else (215, 80, 55)
+                else getattr(
+                    circle,
+                    "color",
+                    (215, 80, 55)
+                )
             )
 
             for x, y in bresenham_circle(
@@ -529,7 +546,11 @@ class Scene:
             color = (
                 (230, 60, 60)
                 if polygon.selected
-                else (20, 155, 165)
+                else getattr(
+                    polygon,
+                    "color",
+                    (20, 155, 165)
+                )
             )
 
             count = len(
@@ -567,7 +588,11 @@ class Scene:
             color = (
                 (230, 60, 60)
                 if point.selected
-                else (30, 90, 200)
+                else getattr(
+                    point,
+                    "color",
+                    (30, 90, 200)
+                )
             )
 
             canvas.draw_pixel(
@@ -575,6 +600,23 @@ class Scene:
                 point.x,
                 point.y,
                 color
+            )
+
+        # =================================
+        # CAMADA PAINT
+        # =================================
+
+        for paint_point in self.paint_pixels:
+
+            canvas.draw_pixel(
+                surface,
+                paint_point.x,
+                paint_point.y,
+                getattr(
+                    paint_point,
+                    "color",
+                    (20, 20, 20)
+                )
             )
 
         # -------------------------

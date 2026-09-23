@@ -18,6 +18,7 @@ from src.core.persistence import load_scene, save_scene
 from src.ui.project_actions import ProjectActions
 from src.ui.help_panel import HelpPanel
 from src.ui.fill_panel import FillPanel
+from src.ui.paint_panel import PaintPanel
 from src.core.fill_controller import apply_fill
 
 
@@ -302,6 +303,8 @@ def main():
 
     fill_panel = FillPanel()
 
+    paint_panel = PaintPanel()
+
     current_tool = "point"
 
     selection_start = None
@@ -409,6 +412,47 @@ def main():
                 continue
 
             # ==================================
+            # PAINT LIVRE
+            # ==================================
+
+            (
+                paint_consumed,
+                paint_message,
+                paint_changed
+            ) = paint_panel.handle_event(
+                event,
+                canvas,
+                scene
+            )
+
+            if paint_message:
+
+                status_message = (
+                    paint_message
+                )
+
+                print(
+                    status_message
+                )
+
+            if paint_changed:
+
+                history.observe(
+                    scene
+                )
+
+            if paint_consumed:
+
+                if (
+                    paint_panel.active_tool
+                    is not None
+                ):
+
+                    fill_panel.active_mode = None
+
+                continue
+
+            # ==================================
             # PREENCHIMENTO
             # ==================================
 
@@ -425,6 +469,8 @@ def main():
                 )
 
                 if fill_action == "mode":
+
+                    paint_panel.active_tool = None
 
                     status_message = (
                         "Modo de preenchimento: "
@@ -483,7 +529,8 @@ def main():
                             canvas.cols,
                             canvas.rows,
                             algorithm,
-                            connectivity
+                            connectivity,
+                            color=paint_panel.current_color
                         )
 
                         algorithm_name = (
@@ -818,6 +865,17 @@ def main():
 
                 else:
 
+                    target_lines = (
+                        scene.dda_lines
+                        if current_tool == "dda"
+                        else scene.bresenham_lines
+                    )
+
+                    if target_lines:
+                        target_lines[-1].color = (
+                            paint_panel.current_color
+                        )
+
                     status_message = (
                         f"Reta {name} criada."
                     )
@@ -846,6 +904,10 @@ def main():
 
                     circle = (
                         scene.circles[-1]
+                    )
+
+                    circle.color = (
+                        paint_panel.current_color
                     )
 
                     status_message = (
@@ -1041,6 +1103,13 @@ def main():
         )
 
         fill_panel.draw(
+            screen,
+            title_font,
+            normal_font,
+            small_font
+        )
+
+        paint_panel.draw(
             screen,
             title_font,
             normal_font,

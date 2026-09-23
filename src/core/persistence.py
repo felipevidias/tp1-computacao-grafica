@@ -12,25 +12,56 @@ from src.core.models import (
 from src.core.scene import Scene
 
 
-SCENE_VERSION = 2
+SCENE_VERSION = 3
 
 DEFAULT_SCENE_PATH = Path(
     "data/scene.json"
 )
 
 
-def point_to_dict(point):
+def _color(
+    obj,
+    default
+):
+    return list(
+        getattr(
+            obj,
+            "color",
+            default
+        )
+    )
+
+
+def point_to_dict(
+    point,
+    default_color=(
+        30,
+        90,
+        200
+    )
+):
     return {
         "x": point.x,
         "y": point.y,
         "selected": bool(
             point.selected
         ),
+        "color": _color(
+            point,
+            default_color
+        ),
     }
 
 
-def point_from_dict(data):
-    return Point(
+def point_from_dict(
+    data,
+    default_color=(
+        30,
+        90,
+        200
+    )
+):
+    point = Point(
         int(data["x"]),
         int(data["y"]),
         bool(
@@ -41,8 +72,20 @@ def point_from_dict(data):
         ),
     )
 
+    point.color = tuple(
+        data.get(
+            "color",
+            default_color
+        )
+    )
 
-def line_to_dict(line):
+    return point
+
+
+def line_to_dict(
+    line,
+    default_color
+):
     return {
         "start": point_to_dict(
             line.start
@@ -53,11 +96,18 @@ def line_to_dict(line):
         "selected": bool(
             line.selected
         ),
+        "color": _color(
+            line,
+            default_color
+        ),
     }
 
 
-def line_from_dict(data):
-    return Line(
+def line_from_dict(
+    data,
+    default_color
+):
+    line = Line(
         start=point_from_dict(
             data["start"]
         ),
@@ -72,8 +122,19 @@ def line_from_dict(data):
         ),
     )
 
+    line.color = tuple(
+        data.get(
+            "color",
+            default_color
+        )
+    )
 
-def circle_to_dict(circle):
+    return line
+
+
+def circle_to_dict(
+    circle
+):
     return {
         "center": point_to_dict(
             circle.center
@@ -84,11 +145,21 @@ def circle_to_dict(circle):
         "selected": bool(
             circle.selected
         ),
+        "color": _color(
+            circle,
+            (
+                215,
+                80,
+                55
+            )
+        ),
     }
 
 
-def circle_from_dict(data):
-    return Circle(
+def circle_from_dict(
+    data
+):
+    circle = Circle(
         center=point_from_dict(
             data["center"]
         ),
@@ -103,26 +174,58 @@ def circle_from_dict(data):
         ),
     )
 
+    circle.color = tuple(
+        data.get(
+            "color",
+            (
+                215,
+                80,
+                55
+            )
+        )
+    )
 
-def polygon_to_dict(polygon):
+    return circle
+
+
+def polygon_to_dict(
+    polygon
+):
     return {
         "vertices": [
-            point_to_dict(vertex)
+            point_to_dict(
+                vertex
+            )
             for vertex
             in polygon.vertices
         ],
         "selected": bool(
             polygon.selected
         ),
+        "color": _color(
+            polygon,
+            (
+                20,
+                155,
+                165
+            )
+        ),
     }
 
 
-def polygon_from_dict(data):
-    return Polygon(
+def polygon_from_dict(
+    data
+):
+    polygon = Polygon(
         vertices=[
-            point_from_dict(vertex)
+            point_from_dict(
+                vertex
+            )
             for vertex
-            in data["vertices"]
+            in data.get(
+                "vertices",
+                []
+            )
         ],
         selected=bool(
             data.get(
@@ -132,15 +235,35 @@ def polygon_from_dict(data):
         ),
     )
 
+    polygon.color = tuple(
+        data.get(
+            "color",
+            (
+                20,
+                155,
+                165
+            )
+        )
+    )
 
-def fill_to_dict(region):
+    return polygon
+
+
+def fill_to_dict(
+    region
+):
     return {
         "pixels": [
-            point_to_dict(point)
+            point_to_dict(
+                point,
+                region.color
+            )
             for point
             in region.pixels
         ],
-        "algorithm": region.algorithm,
+        "algorithm": (
+            region.algorithm
+        ),
         "connectivity": (
             region.connectivity
         ),
@@ -150,10 +273,26 @@ def fill_to_dict(region):
     }
 
 
-def fill_from_dict(data):
+def fill_from_dict(
+    data
+):
+    color = tuple(
+        data.get(
+            "color",
+            (
+                245,
+                190,
+                70
+            )
+        )
+    )
+
     return FillRegion(
         pixels=[
-            point_from_dict(point)
+            point_from_dict(
+                point,
+                color
+            )
             for point
             in data.get(
                 "pixels",
@@ -170,58 +309,102 @@ def fill_from_dict(data):
                 4
             )
         ),
-        color=tuple(
-            data.get(
-                "color",
-                [245, 190, 70]
-            )
-        ),
+        color=color,
     )
 
 
-def scene_to_dict(scene):
+def paint_to_dict(
+    point
+):
+    return point_to_dict(
+        point,
+        (
+            20,
+            20,
+            20
+        )
+    )
+
+
+def scene_to_dict(
+    scene
+):
     return {
-        "version": SCENE_VERSION,
+        "version": (
+            SCENE_VERSION
+        ),
 
         "points": [
-            point_to_dict(point)
+            point_to_dict(
+                point
+            )
             for point
             in scene.points
         ],
 
         "dda_lines": [
-            line_to_dict(line)
+            line_to_dict(
+                line,
+                (
+                    45,
+                    145,
+                    75
+                )
+            )
             for line
             in scene.dda_lines
         ],
 
         "bresenham_lines": [
-            line_to_dict(line)
+            line_to_dict(
+                line,
+                (
+                    145,
+                    70,
+                    190
+                )
+            )
             for line
             in scene.bresenham_lines
         ],
 
         "circles": [
-            circle_to_dict(circle)
+            circle_to_dict(
+                circle
+            )
             for circle
             in scene.circles
         ],
 
         "polygons": [
-            polygon_to_dict(polygon)
+            polygon_to_dict(
+                polygon
+            )
             for polygon
             in scene.polygons
         ],
 
         "fills": [
-            fill_to_dict(region)
+            fill_to_dict(
+                region
+            )
             for region
             in scene.fills
+        ],
+
+        "paint_pixels": [
+            paint_to_dict(
+                point
+            )
+            for point
+            in scene.paint_pixels
         ],
     }
 
 
-def scene_from_dict(data):
+def scene_from_dict(
+    data
+):
     if not isinstance(
         data,
         dict
@@ -234,9 +417,11 @@ def scene_from_dict(data):
         "version"
     )
 
-    # Mantem compatibilidade com cenas
-    # salvas antes dos preenchimentos.
-    if version not in (1, 2):
+    if version not in (
+        1,
+        2,
+        3
+    ):
         raise ValueError(
             "Versao de cena nao suportada."
         )
@@ -244,7 +429,9 @@ def scene_from_dict(data):
     scene = Scene()
 
     scene.points = [
-        point_from_dict(item)
+        point_from_dict(
+            item
+        )
         for item
         in data.get(
             "points",
@@ -253,7 +440,14 @@ def scene_from_dict(data):
     ]
 
     scene.dda_lines = [
-        line_from_dict(item)
+        line_from_dict(
+            item,
+            (
+                45,
+                145,
+                75
+            )
+        )
         for item
         in data.get(
             "dda_lines",
@@ -262,7 +456,14 @@ def scene_from_dict(data):
     ]
 
     scene.bresenham_lines = [
-        line_from_dict(item)
+        line_from_dict(
+            item,
+            (
+                145,
+                70,
+                190
+            )
+        )
         for item
         in data.get(
             "bresenham_lines",
@@ -271,7 +472,9 @@ def scene_from_dict(data):
     ]
 
     scene.circles = [
-        circle_from_dict(item)
+        circle_from_dict(
+            item
+        )
         for item
         in data.get(
             "circles",
@@ -280,7 +483,9 @@ def scene_from_dict(data):
     ]
 
     scene.polygons = [
-        polygon_from_dict(item)
+        polygon_from_dict(
+            item
+        )
         for item
         in data.get(
             "polygons",
@@ -289,10 +494,28 @@ def scene_from_dict(data):
     ]
 
     scene.fills = [
-        fill_from_dict(item)
+        fill_from_dict(
+            item
+        )
         for item
         in data.get(
             "fills",
+            []
+        )
+    ]
+
+    scene.paint_pixels = [
+        point_from_dict(
+            item,
+            (
+                20,
+                20,
+                20
+            )
+        )
+        for item
+        in data.get(
+            "paint_pixels",
             []
         )
     ]
@@ -306,7 +529,9 @@ def save_scene(
     scene,
     path=DEFAULT_SCENE_PATH
 ):
-    path = Path(path)
+    path = Path(
+        path
+    )
 
     path.parent.mkdir(
         parents=True,
@@ -319,10 +544,12 @@ def save_scene(
     ) as file:
 
         json.dump(
-            scene_to_dict(scene),
+            scene_to_dict(
+                scene
+            ),
             file,
-            indent=2,
             ensure_ascii=False,
+            indent=2
         )
 
     return path
@@ -331,7 +558,9 @@ def save_scene(
 def load_scene(
     path=DEFAULT_SCENE_PATH
 ):
-    path = Path(path)
+    path = Path(
+        path
+    )
 
     with path.open(
         "r",

@@ -53,3 +53,17 @@ Demonstrar tambem:
 7. limpar preenchimento;
 8. aplicar Boundary Fill 8;
 9. explicar a diferenca entre conectividade 4 e 8.
+
+## Modo Paint
+
+Mostrar rapidamente:
+
+1. escolher uma cor da paleta;
+2. ajustar RGB;
+3. desenhar livremente com Pincel;
+4. aumentar o tamanho do pincel;
+5. apagar com Borracha;
+6. capturar uma cor com Conta-gotas;
+7. selecionar um objeto e usar Aplicar cor;
+8. criar uma nova reta usando uma cor escolhida;
+9. aplicar Flood Fill e Boundary Fill com cores diferentes.

@@ -72,7 +72,7 @@ def test_json_valid(tmp_path):
     ) as file:
         data = json.load(file)
 
-    assert data["version"] == 2
+    assert data["version"] == 3
 
 
 def test_invalid_version():

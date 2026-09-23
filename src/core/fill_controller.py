@@ -123,7 +123,8 @@ def apply_fill(
     width,
     height,
     algorithm,
-    connectivity
+    connectivity,
+    color=None
 ):
     """
     Aplica o algoritmo escolhido na matriz
@@ -198,7 +199,10 @@ def apply_fill(
             connectivity=connectivity
         )
 
-        color = FLOOD_COLOR
+        if color is None:
+            color = FLOOD_COLOR
+
+        color = tuple(color)
 
     elif algorithm == "boundary":
 
@@ -212,7 +216,10 @@ def apply_fill(
             connectivity
         )
 
-        color = BOUNDARY_COLOR
+        if color is None:
+            color = BOUNDARY_COLOR
+
+        color = tuple(color)
 
     else:
         raise ValueError(

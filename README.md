@@ -115,3 +115,22 @@ Para utilizar:
 2. escolha um algoritmo no painel Preenchimento;
 3. clique em um pixel interno da regiao;
 4. use Limpar Fill para remover somente os preenchimentos.
+
+## Modo Paint
+
+A aplicacao tambem possui ferramentas de desenho livre:
+
+- paleta de cores;
+- ajuste RGB;
+- pincel;
+- pincel com tamanhos diferentes;
+- borracha;
+- conta-gotas;
+- aplicar cor em objetos selecionados;
+- excluir objetos selecionados;
+- cores personalizadas para novos objetos;
+- Flood Fill e Boundary Fill usando a cor escolhida.
+
+O desenho livre utiliza uma camada raster separada dos algoritmos
+academicos de rasterizacao. Assim, DDA e Bresenham continuam sendo
+implementados e avaliados de forma independente.
