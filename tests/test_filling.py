@@ -253,3 +253,192 @@ def test_fill_persistence(
         loaded.fills[0].algorithm
         == "flood"
     )
+
+
+def test_paint_pixels_are_boundary():
+
+    from src.core.fill_controller import (
+        apply_fill,
+    )
+
+    from src.core.paint_controller import (
+        paint_brush,
+    )
+
+    scene = Scene()
+
+    # Quadrado criado manualmente pelo pincel.
+    for x in range(2, 7):
+
+        paint_brush(
+            scene,
+            x,
+            2,
+            (0, 0, 255),
+            1,
+            10,
+            10
+        )
+
+        paint_brush(
+            scene,
+            x,
+            6,
+            (0, 0, 255),
+            1,
+            10,
+            10
+        )
+
+    for y in range(2, 7):
+
+        paint_brush(
+            scene,
+            2,
+            y,
+            (0, 0, 255),
+            1,
+            10,
+            10
+        )
+
+        paint_brush(
+            scene,
+            6,
+            y,
+            (0, 0, 255),
+            1,
+            10,
+            10
+        )
+
+    count = apply_fill(
+        scene,
+        4,
+        4,
+        10,
+        10,
+        "boundary",
+        4,
+        color=(
+            255,
+            0,
+            0
+        )
+    )
+
+    # Interior 3x3.
+    assert count == 9
+
+
+def test_boundary_fill_can_recolor_region():
+
+    from src.core.fill_controller import (
+        apply_fill,
+    )
+
+    scene = build_square_scene()
+
+    first = apply_fill(
+        scene,
+        4,
+        4,
+        10,
+        10,
+        "boundary",
+        4,
+        color=(
+            255,
+            0,
+            0
+        )
+    )
+
+    second = apply_fill(
+        scene,
+        4,
+        4,
+        10,
+        10,
+        "boundary",
+        4,
+        color=(
+            0,
+            255,
+            0
+        )
+    )
+
+    assert first == 9
+    assert second == 9
+
+    assert (
+        scene.fills[-1].color
+        == (
+            0,
+            255,
+            0
+        )
+    )
+
+
+def test_flood_fill_uses_actual_color():
+
+    from src.core.fill_controller import (
+        apply_fill,
+    )
+
+    from src.core.paint_controller import (
+        paint_brush,
+    )
+
+    scene = Scene()
+
+    # Tres pixels vermelhos conectados.
+    for x in range(3):
+
+        paint_brush(
+            scene,
+            x,
+            0,
+            (
+                255,
+                0,
+                0
+            ),
+            1,
+            10,
+            10
+        )
+
+    # Um azul logo ao lado.
+    paint_brush(
+        scene,
+        3,
+        0,
+        (
+            0,
+            0,
+            255
+        ),
+        1,
+        10,
+        10
+    )
+
+    count = apply_fill(
+        scene,
+        0,
+        0,
+        10,
+        10,
+        "flood",
+        4,
+        color=(
+            0,
+            255,
+            0
+        )
+    )
+
+    assert count == 3

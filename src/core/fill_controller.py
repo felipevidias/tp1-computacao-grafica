@@ -15,6 +15,12 @@ from src.core.models import (
 )
 
 
+BACKGROUND_COLOR = (
+    255,
+    255,
+    255
+)
+
 FLOOD_COLOR = (
     245,
     190,
@@ -28,15 +34,42 @@ BOUNDARY_COLOR = (
 )
 
 
+def _get_color(
+    obj,
+    default
+):
+    return tuple(
+        getattr(
+            obj,
+            "color",
+            default
+        )
+    )
+
+
+# =========================================================
+# PIXELS DOS OBJETOS
+# =========================================================
+
+
 def object_pixels(scene):
     """
-    Retorna todos os pixels ocupados pelos
-    objetos que funcionam como contornos.
+    Retorna TODOS os pixels que podem atuar
+    como fronteira no Boundary Fill.
+
+    IMPORTANTE:
+    pixels desenhados manualmente pelo pincel
+    tambem contam como fronteira.
     """
 
     pixels = set()
 
+    # -------------------------------------
+    # Pontos
+    # -------------------------------------
+
     for point in scene.points:
+
         pixels.add(
             (
                 point.x,
@@ -44,7 +77,12 @@ def object_pixels(scene):
             )
         )
 
+    # -------------------------------------
+    # Retas DDA
+    # -------------------------------------
+
     for line in scene.dda_lines:
+
         pixels.update(
             dda_line(
                 line.start.x,
@@ -54,7 +92,12 @@ def object_pixels(scene):
             )
         )
 
+    # -------------------------------------
+    # Retas Bresenham
+    # -------------------------------------
+
     for line in scene.bresenham_lines:
+
         pixels.update(
             bresenham_line(
                 line.start.x,
@@ -64,7 +107,12 @@ def object_pixels(scene):
             )
         )
 
+    # -------------------------------------
+    # Circunferencias
+    # -------------------------------------
+
     for circle in scene.circles:
+
         pixels.update(
             bresenham_circle(
                 circle.center.x,
@@ -73,8 +121,15 @@ def object_pixels(scene):
             )
         )
 
+    # -------------------------------------
+    # Poligonos
+    # -------------------------------------
+
     for polygon in scene.polygons:
-        vertices = polygon.vertices
+
+        vertices = (
+            polygon.vertices
+        )
 
         if len(vertices) < 2:
             continue
@@ -82,12 +137,17 @@ def object_pixels(scene):
         for index in range(
             len(vertices)
         ):
-            start = vertices[index]
 
-            end = vertices[
-                (index + 1)
-                % len(vertices)
-            ]
+            start = (
+                vertices[index]
+            )
+
+            end = (
+                vertices[
+                    (index + 1)
+                    % len(vertices)
+                ]
+            )
 
             pixels.update(
                 bresenham_line(
@@ -98,22 +158,348 @@ def object_pixels(scene):
                 )
             )
 
+    # -------------------------------------
+    # CAMADA PAINT
+    # -------------------------------------
+    #
+    # Esse era o problema:
+    # antes o Boundary Fill nao enxergava
+    # os pixels criados pelo pincel.
+
+    for point in getattr(
+        scene,
+        "paint_pixels",
+        []
+    ):
+
+        pixels.add(
+            (
+                point.x,
+                point.y
+            )
+        )
+
     return pixels
 
 
-def existing_fill_pixels(scene):
-    result = set()
+# =========================================================
+# MAPA VISUAL DE CORES
+# =========================================================
 
-    for region in scene.fills:
-        for point in region.pixels:
-            result.add(
-                (
-                    point.x,
-                    point.y
-                )
+
+def color_grid(
+    scene,
+    width,
+    height
+):
+    """
+    Constroi uma representacao da cor REAL
+    de cada pixel logico.
+
+    Usado pelo Flood Fill para reproduzir
+    comportamento semelhante ao Paint:
+    substitui somente pixels conectados que
+    possuem a mesma cor da semente.
+    """
+
+    grid = [
+        [
+            BACKGROUND_COLOR
+            for _ in range(width)
+        ]
+        for _ in range(height)
+    ]
+
+    def set_pixel(
+        x,
+        y,
+        color
+    ):
+
+        if (
+            0 <= x < width
+            and
+            0 <= y < height
+        ):
+
+            grid[y][x] = tuple(
+                color
             )
 
-    return result
+    # -------------------------------------
+    # Preenchimentos antigos
+    # -------------------------------------
+
+    for region in scene.fills:
+
+        for point in region.pixels:
+
+            set_pixel(
+                point.x,
+                point.y,
+                region.color
+            )
+
+    # -------------------------------------
+    # Pontos
+    # -------------------------------------
+
+    for point in scene.points:
+
+        set_pixel(
+            point.x,
+            point.y,
+            _get_color(
+                point,
+                (30, 90, 200)
+            )
+        )
+
+    # -------------------------------------
+    # DDA
+    # -------------------------------------
+
+    for line in scene.dda_lines:
+
+        color = _get_color(
+            line,
+            (45, 145, 75)
+        )
+
+        for x, y in dda_line(
+            line.start.x,
+            line.start.y,
+            line.end.x,
+            line.end.y
+        ):
+
+            set_pixel(
+                x,
+                y,
+                color
+            )
+
+    # -------------------------------------
+    # Bresenham
+    # -------------------------------------
+
+    for line in scene.bresenham_lines:
+
+        color = _get_color(
+            line,
+            (145, 70, 190)
+        )
+
+        for x, y in bresenham_line(
+            line.start.x,
+            line.start.y,
+            line.end.x,
+            line.end.y
+        ):
+
+            set_pixel(
+                x,
+                y,
+                color
+            )
+
+    # -------------------------------------
+    # Circulos
+    # -------------------------------------
+
+    for circle in scene.circles:
+
+        color = _get_color(
+            circle,
+            (215, 80, 55)
+        )
+
+        for x, y in (
+            bresenham_circle(
+                circle.center.x,
+                circle.center.y,
+                circle.radius
+            )
+        ):
+
+            set_pixel(
+                x,
+                y,
+                color
+            )
+
+    # -------------------------------------
+    # Poligonos
+    # -------------------------------------
+
+    for polygon in scene.polygons:
+
+        vertices = (
+            polygon.vertices
+        )
+
+        color = _get_color(
+            polygon,
+            (20, 155, 165)
+        )
+
+        if len(vertices) < 2:
+            continue
+
+        for index in range(
+            len(vertices)
+        ):
+
+            start = (
+                vertices[index]
+            )
+
+            end = (
+                vertices[
+                    (index + 1)
+                    % len(vertices)
+                ]
+            )
+
+            for x, y in (
+                bresenham_line(
+                    start.x,
+                    start.y,
+                    end.x,
+                    end.y
+                )
+            ):
+
+                set_pixel(
+                    x,
+                    y,
+                    color
+                )
+
+    # -------------------------------------
+    # Paint fica por cima
+    # -------------------------------------
+
+    for point in getattr(
+        scene,
+        "paint_pixels",
+        []
+    ):
+
+        set_pixel(
+            point.x,
+            point.y,
+            _get_color(
+                point,
+                (20, 20, 20)
+            )
+        )
+
+    return grid
+
+
+# =========================================================
+# LIMPEZA DE SOBREPOSICAO
+# =========================================================
+
+
+def _remove_pixels_from_fills(
+    scene,
+    pixels
+):
+    """
+    Quando uma regiao e preenchida novamente,
+    remove esses pixels dos fills antigos.
+
+    Assim:
+        vermelho -> verde
+
+    realmente substitui a cor, em vez de
+    acumular preenchimentos eternamente.
+    """
+
+    pixel_set = set(
+        pixels
+    )
+
+    for region in scene.fills:
+
+        region.pixels = [
+            point
+            for point
+            in region.pixels
+            if (
+                point.x,
+                point.y
+            )
+            not in pixel_set
+        ]
+
+    scene.fills = [
+        region
+        for region
+        in scene.fills
+        if region.pixels
+    ]
+
+
+def _remove_paint_pixels(
+    scene,
+    pixels,
+    target_color
+):
+    """
+    Flood Fill pode substituir pixels da
+    camada Paint caso eles tenham exatamente
+    a cor original da semente.
+
+    Boundary Fill NAO usa esta funcao,
+    porque o pincel deve continuar sendo
+    tratado como fronteira.
+    """
+
+    pixel_set = set(
+        pixels
+    )
+
+    remaining = []
+
+    for point in getattr(
+        scene,
+        "paint_pixels",
+        []
+    ):
+
+        coordinate = (
+            point.x,
+            point.y
+        )
+
+        point_color = _get_color(
+            point,
+            (20, 20, 20)
+        )
+
+        if (
+            coordinate in pixel_set
+            and
+            point_color
+            == target_color
+        ):
+            continue
+
+        remaining.append(
+            point
+        )
+
+    scene.paint_pixels = (
+        remaining
+    )
+
+
+# =========================================================
+# APLICACAO
+# =========================================================
 
 
 def apply_fill(
@@ -127,84 +513,103 @@ def apply_fill(
     color=None
 ):
     """
-    Aplica o algoritmo escolhido na matriz
-    logica do canvas.
+    Aplica Flood Fill ou Boundary Fill.
 
-    algorithm:
-        "flood"
-        "boundary"
+    Flood Fill:
+        usa a cor real da semente.
 
-    Retorna a quantidade de pixels preenchidos.
+    Boundary Fill:
+        usa objetos + pincel como fronteiras.
     """
 
-    boundaries = object_pixels(
-        scene
-    )
+    if color is None:
 
-    previous_fill = (
-        existing_fill_pixels(
-            scene
+        color = (
+            FLOOD_COLOR
+            if algorithm == "flood"
+            else BOUNDARY_COLOR
         )
+
+    color = tuple(
+        color
     )
 
-    seed = (
-        seed_x,
-        seed_y
-    )
-
-    # Nao preenche diretamente sobre
-    # contornos ou areas ja preenchidas.
     if (
-        seed in boundaries
-        or seed in previous_fill
+        seed_x < 0
+        or seed_x >= width
+        or seed_y < 0
+        or seed_y >= height
     ):
         return 0
 
+    # =====================================
+    # FLOOD FILL
+    # =====================================
+
     if algorithm == "flood":
 
-        # 0 = fundo
-        # 1 = contorno
-        # 2 = preenchimento anterior
-        # 3 = novo preenchimento
+        grid = color_grid(
+            scene,
+            width,
+            height
+        )
 
-        grid = [
-            [
-                0
-                for _ in range(width)
-            ]
-            for _ in range(height)
-        ]
+        target_color = tuple(
+            grid[
+                seed_y
+            ][seed_x]
+        )
 
-        for x, y in boundaries:
-            if (
-                0 <= x < width
-                and
-                0 <= y < height
-            ):
-                grid[y][x] = 1
+        # Clicar em uma regiao que ja possui
+        # a cor escolhida nao precisa fazer nada.
 
-        for x, y in previous_fill:
-            if (
-                0 <= x < width
-                and
-                0 <= y < height
-            ):
-                grid[y][x] = 2
+        if target_color == color:
+            return 0
 
         pixels = flood_fill(
             grid,
             seed_x,
             seed_y,
-            replacement_value=3,
+            replacement_value=color,
             connectivity=connectivity
         )
 
-        if color is None:
-            color = FLOOD_COLOR
+        if not pixels:
+            return 0
 
-        color = tuple(color)
+        # Substitui fills anteriores.
+        _remove_pixels_from_fills(
+            scene,
+            pixels
+        )
+
+        # Se o flood estiver substituindo
+        # pixels desenhados com o pincel,
+        # remove esses pixels da camada superior.
+        _remove_paint_pixels(
+            scene,
+            pixels,
+            target_color
+        )
+
+    # =====================================
+    # BOUNDARY FILL
+    # =====================================
 
     elif algorithm == "boundary":
+
+        boundaries = object_pixels(
+            scene
+        )
+
+        seed = (
+            seed_x,
+            seed_y
+        )
+
+        # Clique exatamente sobre a fronteira.
+        if seed in boundaries:
+            return 0
 
         pixels = boundary_fill(
             width,
@@ -212,28 +617,39 @@ def apply_fill(
             seed_x,
             seed_y,
             boundaries,
-            previous_fill,
-            connectivity
+            filled_pixels=None,
+            connectivity=connectivity
         )
 
-        if color is None:
-            color = BOUNDARY_COLOR
+        if not pixels:
+            return 0
 
-        color = tuple(color)
+        # Permite repintar uma regiao que
+        # ja possuia outro fill.
+        _remove_pixels_from_fills(
+            scene,
+            pixels
+        )
 
     else:
+
         raise ValueError(
             "Algoritmo deve ser "
             "'flood' ou 'boundary'."
         )
 
-    if not pixels:
-        return 0
+    # =====================================
+    # NOVO PREENCHIMENTO
+    # =====================================
 
     region = FillRegion(
         pixels=[
-            Point(x, y)
-            for x, y in pixels
+            Point(
+                x,
+                y
+            )
+            for x, y
+            in pixels
         ],
         algorithm=algorithm,
         connectivity=connectivity,
@@ -244,4 +660,6 @@ def apply_fill(
         region
     )
 
-    return len(pixels)
+    return len(
+        pixels
+    )
